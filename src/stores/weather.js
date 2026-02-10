@@ -3,12 +3,22 @@ import { defineStore } from 'pinia'
 export const useWeatherStore = defineStore('weather', {
   state: () => ({
     currentWeather: null,
-    forecast: []
+    forecast: [],
+    error: null,
+    loading: false
   }),
 
   actions: {
     async fetchWeather(city) {
+      // --- BASIC VALIDATION
+      if (!city || !city.trim()) {
+        this.error = 'Please enter a city name'
+        return
+      }
+
       const apiKey = import.meta.env.VITE_WEATHER_API_KEY
+      this.loading = true
+      this.error = null
 
       try {
         // --- CURRENT WEATHER
@@ -35,12 +45,15 @@ export const useWeatherStore = defineStore('weather', {
           throw new Error(forecastData.message || 'Forecast error')
         }
 
-        // OpenWeather gives data every 3 hours → 8 entries = 1 day
         this.forecast = forecastData.list.filter((_, index) => index % 8 === 0)
 
       } catch (error) {
-        alert(error.message)
+        this.error = error.message
+        this.currentWeather = null
+        this.forecast = []
         console.error('Weather fetch error:', error)
+      } finally {
+        this.loading = false
       }
     }
   }
